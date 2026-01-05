@@ -1,12 +1,16 @@
 {
+  "model": "haiku",
   "permissions": {
     "allow": [
-      "Bash(Get-Content:*)",
-      "Bash(Select-Object -Skip 77 -First 8:*)",
-      "Bash(cat:*)",
-      "Bash(dotnet build:*)",
-      "Bash(dotnet clean:*)",
-      "Bash(taskkill:*)"
+      "Bash(powershell:*)",
+      "Skill(docx)",
+      "Bash(pandoc:*)",
+      "Bash(soffice:*)",
+      "Bash(python:*)",
+      "Read(C:\\Users\\25291\\OneDrive\\Desktop\\年度个人复盘\\2025年年初谋划.txt)",
+      "Edit",
+      "Bash(dotnet:*)",
+      "Bash(cd:*)"
     ]
   }
 }

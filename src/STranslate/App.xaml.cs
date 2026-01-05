@@ -28,6 +28,7 @@ public partial class App : ISingleInstanceApp, INavigation, IDisposable
     private static Settings? _settings;
     private readonly HotkeySettings? _hotkeySettings;
     private readonly ServiceSettings? _svcSettings;
+    private ContextMenuService? _contextMenuService;
 
     private ILogger<App>? _logger;
     private MainWindow? _mainWindow;
@@ -166,6 +167,21 @@ public partial class App : ISingleInstanceApp, INavigation, IDisposable
 
             _settings.Initialize();
             _hotkeySettings.Initialize();
+
+            // 初始化右键菜单服务
+            _contextMenuService = new ContextMenuService();
+
+            // 监听右键菜单设置变化
+            _settings.PropertyChanged += (s, e) =>
+            {
+                if (e.PropertyName == nameof(Settings.EnableGlobalContextMenu))
+                {
+                    UpdateContextMenuRegistration();
+                }
+            };
+
+            // 根据设置初始化右键菜单
+            UpdateContextMenuRegistration();
         }
         catch (Exception ex)
         {
@@ -213,6 +229,13 @@ public partial class App : ISingleInstanceApp, INavigation, IDisposable
             UpdateToolTip();
             CheckAndShowInfo();
             WebDavBackupOperation();
+
+            // 处理首次启动时的命令行参数
+            var args = Environment.GetCommandLineArgs();
+            if (args.Length > 1)
+            {
+                ProcessCommandLineArgs(args);
+            }
         };
 
         RegisterExitEvents();
@@ -296,7 +319,8 @@ public partial class App : ISingleInstanceApp, INavigation, IDisposable
     public static void Main()
     {
         // Start the application as a single instance
-        if (!SingleInstance<App>.InitializeAsFirstInstance())
+        var args = Environment.GetCommandLineArgs();
+        if (!SingleInstance<App>.InitializeAsFirstInstance(args))
             return;
 
         VelopackApp
@@ -381,6 +405,39 @@ public partial class App : ISingleInstanceApp, INavigation, IDisposable
 
     #endregion
 
+    #region Command Line Arguments
+
+    /// <summary>
+    /// 处理命令行参数
+    /// </summary>
+    private void ProcessCommandLineArgs(string[] args)
+    {
+        if (args == null || args.Length == 0) return;
+
+        // Skip the first argument (executable path)
+        var arguments = args.Skip(1).ToList();
+
+        foreach (var arg in arguments)
+        {
+            switch (arg.ToLower())
+            {
+                case "--screenshot-ocr":
+                case "/screenshot-ocr":
+                    _mainWindowViewModel?.OcrCommand.Execute(null);
+                    break;
+                case "--screenshot-translate":
+                case "/screenshot-translate":
+                    _mainWindowViewModel?.ScreenshotTranslateCommand.Execute(null);
+                    break;
+                default:
+                    // Handle other arguments if needed
+                    break;
+            }
+        }
+    }
+
+    #endregion
+
     #region Fail Fast
 
     private static void ShowErrorMsgBoxAndFailFast(string message, Exception e)
@@ -451,7 +508,58 @@ public partial class App : ISingleInstanceApp, INavigation, IDisposable
 
     #region ISingleInstanceApp
 
-    public void OnSecondAppStarted() => _mainWindowViewModel?.Show();
+    public void OnSecondAppStarted(string[] args)
+    {
+        _mainWindowViewModel?.Show();
+
+        // Process command line arguments
+        if (args != null && args.Length > 0)
+        {
+            ProcessCommandLineArgs(args);
+        }
+    }
+
+    #endregion
+
+    #region Context Menu Management
+
+    /// <summary>
+    /// 根据设置更新右键菜单注册状态
+    /// </summary>
+    private void UpdateContextMenuRegistration()
+    {
+        if (_settings == null || _contextMenuService == null) return;
+
+        try
+        {
+            if (_settings.EnableGlobalContextMenu)
+            {
+                if (!_contextMenuService.IsRegistered())
+                {
+                    if (_contextMenuService.Register())
+                    {
+                        _contextMenuService.RefreshShell();
+                        _logger?.LogInformation("全局右键菜单已启用");
+                    }
+                }
+            }
+            else
+            {
+                if (_contextMenuService.IsRegistered())
+                {
+                    if (_contextMenuService.Unregister())
+                    {
+                        _contextMenuService.RefreshShell();
+                        _logger?.LogInformation("全局右键菜单已禁用");
+                    }
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            _logger?.LogError(ex, "更新右键菜单注册状态失败");
+        }
+    }
 
     #endregion
 

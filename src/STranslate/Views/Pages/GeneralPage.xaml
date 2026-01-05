@@ -414,8 +414,20 @@
                             </ui:SettingsCard.HeaderIcon>
                             <ui:ToggleSwitch
                                 IsOn="{Binding Settings.ShowQrCodeItemInNotifyIconMenu}"
-                                OffContent="{DynamicResource Hide}"
-                                OnContent="{DynamicResource Show}" />
+                                OffContent="{DynamicResource Disable}"
+                                OnContent="{DynamicResource Enable}" />
+                        </ui:SettingsCard>
+
+                        <ui:SettingsCard
+                            Description="{DynamicResource General_EnableGlobalContextMenuDescription}"
+                            Header="{DynamicResource General_EnableGlobalContextMenu}">
+                            <ui:SettingsCard.HeaderIcon>
+                                <ui:FontIcon Icon="{x:Static ui:FluentSystemIcons.ContextMenu_20_Regular}" />
+                            </ui:SettingsCard.HeaderIcon>
+                            <ui:ToggleSwitch
+                                IsOn="{Binding Settings.EnableGlobalContextMenu}"
+                                OffContent="{DynamicResource Disable}"
+                                OnContent="{DynamicResource Enable}" />
                         </ui:SettingsCard>
                     </ui:SettingsExpander.Items>
                 </ui:SettingsExpander>

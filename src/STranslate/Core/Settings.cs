@@ -147,6 +147,11 @@ public partial class Settings : ObservableObject
     [ObservableProperty] public partial bool ShowQrCodeItemInNotifyIconMenu { get; set; } = false;
 
     /// <summary>
+    /// 是否启用全局右键菜单
+    /// </summary>
+    [ObservableProperty] public partial bool EnableGlobalContextMenu { get; set; } = false;
+
+    /// <summary>
     /// 取词时换行处理
     /// </summary>
     [ObservableProperty] public partial LineBreakHandleType LineBreakHandleType { get; set; } = LineBreakHandleType.RemoveExtraLineBreak;

@@ -71,6 +71,8 @@
     <sys:String x:Key="General_ShowScreenshotItemInNotifyIconMenu">托盘显示截图翻译选项</sys:String>
     <sys:String x:Key="General_ShowOcrItemInNotifyIconMenu">托盘显示文本识别选项</sys:String>
     <sys:String x:Key="General_ShowQrCodeItemInNotifyIconMenu">托盘显示二维码选项</sys:String>
+    <sys:String x:Key="General_EnableGlobalContextMenu">全局右键菜单</sys:String>
+    <sys:String x:Key="General_EnableGlobalContextMenuDescription">在文件/文件夹右键菜单中添加"截图并识别"选项</sys:String>
     <sys:String x:Key="General_ColorTheme">颜色主题</sys:String>
     <sys:String x:Key="General_ColorThemeDescription">选择要显示的颜色主题。</sys:String>
     <sys:String x:Key="General_ColorThemeButtonVisible">主界面显示颜色主题按钮</sys:String>

@@ -12,7 +12,7 @@ namespace STranslate.Core;
 /// </summary>
 public interface ISingleInstanceApp
 {
-    void OnSecondAppStarted();
+    void OnSecondAppStarted(string[] args);
 }
 
 /// <summary>
@@ -51,18 +51,19 @@ public static class SingleInstance<TApplication> where TApplication : Applicatio
     #region Public Methods
 
     /// <summary>
-    /// Checks if the instance of the application attempting to start is the first instance. 
+    /// Checks if the instance of the application attempting to start is the first instance.
     /// If not, activates the first instance.
     /// </summary>
+    /// <param name="args">Command line arguments to pass to the first instance if it's already running.</param>
     /// <returns>True if this is the first instance of the application.</returns>
-    public static bool InitializeAsFirstInstance()
+    public static bool InitializeAsFirstInstance(string[] args = null)
     {
         // Build unique application Id and the IPC channel name.
         string applicationIdentifier = InstanceMutexName + Environment.UserName;
 
         string channelName = string.Concat(applicationIdentifier, Delimiter, ChannelNameSuffix);
 
-        // Create mutex based on unique application Id to check if this is the first instance of the application. 
+        // Create mutex based on unique application Id to check if this is the first instance of the application.
         SingleInstanceMutex = new Mutex(true, applicationIdentifier, out var firstInstance);
         if (firstInstance)
         {
@@ -71,7 +72,7 @@ public static class SingleInstance<TApplication> where TApplication : Applicatio
         }
         else
         {
-            _ = SignalFirstInstanceAsync(channelName);
+            _ = SignalFirstInstanceAsync(channelName, args ?? Environment.GetCommandLineArgs());
             return false;
         }
     }
@@ -114,8 +115,19 @@ public static class SingleInstance<TApplication> where TApplication : Applicatio
             // Wait for connection to the pipe
             await pipeServer.WaitForConnectionAsync();
 
+            // Read arguments from the pipe
+            var buffer = new byte[1024];
+            var bytesRead = await pipeServer.ReadAsync(buffer, 0, buffer.Length);
+
+            string[] args = [];
+            if (bytesRead > 0)
+            {
+                var argsJson = System.Text.Encoding.UTF8.GetString(buffer, 0, bytesRead);
+                args = System.Text.Json.JsonSerializer.Deserialize<string[]>(argsJson) ?? [];
+            }
+
             // Do an asynchronous call to ActivateFirstInstance function
-            Application.Current?.Dispatcher.Invoke(ActivateFirstInstance);
+            Application.Current?.Dispatcher.Invoke(() => ActivateFirstInstance(args));
 
             // Disconect client
             pipeServer.Disconnect();
@@ -129,26 +141,34 @@ public static class SingleInstance<TApplication> where TApplication : Applicatio
     /// <param name="args">
     /// Command line arguments for the second instance, passed to the first instance to take appropriate action.
     /// </param>
-    private static async Task SignalFirstInstanceAsync(string channelName)
+    private static async Task SignalFirstInstanceAsync(string channelName, string[] args)
     {
         // Create a client pipe connected to server
         using NamedPipeClientStream pipeClient = new(".", channelName, PipeDirection.Out);
 
         // Connect to the available pipe
         await pipeClient.ConnectAsync(0);
+
+        // Serialize arguments to JSON and send to first instance
+        if (args != null && args.Length > 0)
+        {
+            var argsJson = System.Text.Json.JsonSerializer.Serialize(args);
+            var buffer = System.Text.Encoding.UTF8.GetBytes(argsJson);
+            await pipeClient.WriteAsync(buffer, 0, buffer.Length);
+        }
     }
 
     /// <summary>
     /// Activates the first instance of the application with arguments from a second instance.
     /// </summary>
     /// <param name="args">List of arguments to supply the first instance of the application.</param>
-    private static void ActivateFirstInstance()
+    private static void ActivateFirstInstance(string[] args)
     {
         // Set main window state and process command line args
         if (Application.Current == null)
             return;
 
-        ((TApplication)Application.Current).OnSecondAppStarted();
+        ((TApplication)Application.Current).OnSecondAppStarted(args);
     }
 
     #endregion
